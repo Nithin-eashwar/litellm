@@ -3690,3 +3690,55 @@ def test_set_cost_breakdown_stores_reasoning_cost():
         cost_for_built_in_tools_cost_usd_dollar=0.0,
     )
     assert "reasoning_cost" not in no_reasoning.cost_breakdown
+
+@pytest.mark.asyncio
+async def test_get_chat_completion_prompt_no_prompt_id():
+    """
+    Test that get_chat_completion_prompt and async_get_chat_completion_prompt
+    do not call custom_logger.get_chat_completion_prompt if prompt_id is None.
+    This prevents ValueError("prompt_id is required for Prompt Management Base class")
+    when features like Cache Control Injection Points are active but no prompt_id is provided.
+    """
+    # Create a mock CustomLogger that raises an exception if called
+    mock_custom_logger = MagicMock()
+    mock_custom_logger.get_chat_completion_prompt.side_effect = ValueError("Should not be called without prompt_id")
+    mock_custom_logger.async_get_chat_completion_prompt.side_effect = ValueError("Should not be called without prompt_id")
+
+    logging_obj = LitellmLogging(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": "hi"}],
+        stream=False,
+        call_type="completion",
+        start_time=time.time(),
+        litellm_call_id="test-prompt-id-guard",
+        function_id="f",
+    )
+    
+    # Test synchronous version
+    model, messages, non_default_params = logging_obj.get_chat_completion_prompt(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": "hi"}],
+        non_default_params={},
+        prompt_variables=None,
+        prompt_id=None,
+        prompt_management_logger=mock_custom_logger
+    )
+    
+    assert model == "gpt-4o"
+    assert len(messages) == 1
+    assert mock_custom_logger.get_chat_completion_prompt.call_count == 0
+
+    # Test asynchronous version
+    model, messages, non_default_params = await logging_obj.async_get_chat_completion_prompt(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": "hi"}],
+        non_default_params={},
+        prompt_variables=None,
+        prompt_id=None,
+        prompt_management_logger=mock_custom_logger
+    )
+    
+    assert model == "gpt-4o"
+    assert len(messages) == 1
+    assert mock_custom_logger.async_get_chat_completion_prompt.call_count == 0
+

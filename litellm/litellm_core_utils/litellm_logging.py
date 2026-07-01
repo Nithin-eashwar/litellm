@@ -698,7 +698,7 @@ class Logging(LiteLLMLoggingBaseClass):
             dynamic_callback_params=self.standard_callback_dynamic_params,
         )
 
-        if custom_logger:
+        if custom_logger and prompt_id is not None:
             (
                 model,
                 messages,
@@ -739,7 +739,7 @@ class Logging(LiteLLMLoggingBaseClass):
             dynamic_callback_params=self.standard_callback_dynamic_params,
         )
 
-        if custom_logger:
+        if custom_logger and prompt_id is not None:
             (
                 model,
                 messages,
